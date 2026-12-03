@@ -334,6 +334,47 @@ describe('RDF source safety', () => {
     }));
   });
 
+  it('keeps classes and object properties with case-distinct IRIs apart', () => {
+    const source = `<rdf:RDF
+      xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+      xmlns:owl="http://www.w3.org/2002/07/owl#">
+      <owl:Class rdf:about="https://example.org/bot#Agent"/>
+      <owl:Class rdf:about="https://example.org/bot#Category"/>
+      <owl:ObjectProperty rdf:about="https://example.org/bot#category">
+        <rdfs:domain rdf:resource="https://example.org/bot#Agent"/>
+        <rdfs:range rdf:resource="https://example.org/bot#Category"/>
+      </owl:ObjectProperty>
+    </rdf:RDF>`;
+
+    expect(validateRdfSource(
+      new TextEncoder().encode(source),
+    ).errors).toEqual([]);
+  });
+
+  it('rejects object property IRIs that share an order-dependent graph ID', () => {
+    const source = `<rdf:RDF
+      xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+      xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+      xmlns:owl="http://www.w3.org/2002/07/owl#">
+      <owl:Class rdf:about="https://example.org/Agent"/>
+      <owl:ObjectProperty rdf:about="https://one.example/knows">
+        <rdfs:domain rdf:resource="https://example.org/Agent"/>
+        <rdfs:range rdf:resource="https://example.org/Agent"/>
+      </owl:ObjectProperty>
+      <owl:ObjectProperty rdf:about="https://two.example/knows">
+        <rdfs:domain rdf:resource="https://example.org/Agent"/>
+        <rdfs:range rdf:resource="https://example.org/Agent"/>
+      </owl:ObjectProperty>
+    </rdf:RDF>`;
+
+    expect(validateRdfSource(
+      new TextEncoder().encode(source),
+    ).errors).toContainEqual(expect.objectContaining({
+      code: 'source-graph-id-collision',
+    }));
+  });
+
   it('rejects object properties that declare only one endpoint', () => {
     const source = `<rdf:RDF
       xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
