@@ -456,6 +456,7 @@ function analyzeSourceGraph(
   const duplicateRelationshipIris: string[] = [];
   const missingRelationshipIdentifiers: string[] = [];
   const renderedRelationshipIris = new Set<string>();
+  const relationshipIdOwners = new Map<string, string>();
 
   for (const element of objectPropertyElements) {
     const iri = getRdfAttribute(element, 'about') ?? '';
@@ -506,18 +507,21 @@ function analyzeSourceGraph(
     }
     renderedRelationshipIris.add(iri);
 
-    const graphId = normalizedGraphId(iri);
+    // The parser keeps relationship local names as-is and suffixes any that
+    // clash with an entity ID, so only relationship-to-relationship clashes
+    // depend on source order.
+    const graphId = localNameFromIri(iri);
     if (!graphId) {
       missingRelationshipIdentifiers.push(iri);
       continue;
     }
-    const existing = graphIdOwners.get(graphId);
+    const existing = relationshipIdOwners.get(graphId);
     if (existing && existing !== iri) {
       collisions.push(
         `${graphId}: ${existing} and ${iri}`,
       );
     } else {
-      graphIdOwners.set(graphId, iri);
+      relationshipIdOwners.set(graphId, iri);
     }
   }
 

@@ -49,6 +49,19 @@ const COLLIDING_RDF = `<?xml version="1.0" encoding="UTF-8"?>
   <owl:Class rdf:about="https://two.example/Thing"/>
 </rdf:RDF>`;
 
+const CASE_DISTINCT_RDF = `<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#">
+  <owl:Ontology rdf:about="https://example.org/bot"/>
+  <owl:Class rdf:about="https://example.org/bot#Agent"/>
+  <owl:Class rdf:about="https://example.org/bot#Category"/>
+  <owl:ObjectProperty rdf:about="https://example.org/bot#category">
+    <rdfs:domain rdf:resource="https://example.org/bot#Agent"/>
+    <rdfs:range rdf:resource="https://example.org/bot#Category"/>
+  </owl:ObjectProperty>
+</rdf:RDF>`;
+
 afterEach(() => {
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
@@ -168,6 +181,31 @@ describe('RDF validation profiles', () => {
     ).errors).toContainEqual(expect.objectContaining({
       code: 'source-graph-id-collision',
     }));
+  });
+
+  it('gives case-distinct class and object property IRIs separate graph IDs', () => {
+    const root = createTemporaryRoot();
+    const filePath = writeEntry(
+      root,
+      'external/example/standard',
+      CASE_DISTINCT_RDF,
+      externalMetadata(),
+    );
+
+    const result = validateRdfFile(filePath, 'external');
+
+    expect(result.errors).toEqual([]);
+    expect(result.ontology?.entityTypes.map((entity) => entity.id)).toEqual([
+      'agent',
+      'category',
+    ]);
+    expect(result.ontology?.relationships).toEqual([
+      expect.objectContaining({
+        id: 'category-2',
+        from: 'agent',
+        to: 'category',
+      }),
+    ]);
   });
 
   it('validates the real Brick graph under the external profile', () => {
