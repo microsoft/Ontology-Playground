@@ -74,4 +74,58 @@ describe('processQuery', () => {
     expect(response.result).toContain('connects **Service** to **ConfigurationItem**');
     expect(response.highlightRelationships).toEqual(['service_supported_by_configuration_item']);
   });
+
+  describe('ontology-structure questions', () => {
+    const workOrderOntology: Ontology = {
+      name: 'Field Service',
+      description: 'Test ontology whose entity names contain "work".',
+      entityTypes: [
+        {
+          id: 'workorder',
+          name: 'WorkOrder',
+          description: 'A unit of field work.',
+          icon: '🛠️',
+          color: '#0078D4',
+          properties: [{ name: 'workOrderId', type: 'string', isIdentifier: true }],
+        },
+        {
+          id: 'technician',
+          name: 'Technician',
+          description: 'Person who performs the work.',
+          icon: '👷',
+          color: '#107C10',
+          properties: [{ name: 'technicianId', type: 'string', isIdentifier: true }],
+        },
+      ],
+      relationships: [
+        {
+          id: 'workorder_assigned_to_technician',
+          name: 'assigned to',
+          from: 'workorder',
+          to: 'technician',
+          cardinality: 'many-to-one',
+        },
+      ],
+    };
+
+    it('still answers "How does ontology work?"', () => {
+      const response = processQuery('How does ontology work?', workOrderOntology);
+
+      expect(response.interpretation).toBe('Detected: question about ontology structure');
+    });
+
+    it('lists an entity whose name contains "work" instead of describing the ontology', () => {
+      const response = processQuery('Show me all workorders', workOrderOntology);
+
+      expect(response.interpretation).toBe('Detected: query for WorkOrder entities');
+      expect(response.highlightEntities).toEqual(['workorder']);
+    });
+
+    it('answers a connection question about an entity whose name contains "work"', () => {
+      const response = processQuery('How does WorkOrder connect to Technician?', workOrderOntology);
+
+      expect(response.interpretation).toBe('Detected: relationship query for WorkOrder');
+      expect(response.highlightRelationships).toEqual(['workorder_assigned_to_technician']);
+    });
+  });
 });

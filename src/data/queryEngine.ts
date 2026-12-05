@@ -110,7 +110,11 @@ export function processQuery(query: string, ontology: Ontology): QueryResponse {
     };
   }
 
-  if (normalizedQuery.includes('how') && (normalizedQuery.includes('ontology') || normalizedQuery.includes('work'))) {
+  // Match whole words: a substring check would treat "show" as "how" and
+  // "WorkOrder" or "network" as "work", hiding entity and connection queries.
+  const asksHowOntologyWorks = /\bhow\b/.test(normalizedNoPunctuation)
+    && (/\bontology\b/.test(normalizedNoPunctuation) || /\bworks?$/.test(normalizedNoPunctuation));
+  if (asksHowOntologyWorks) {
     return {
       query,
       result: `The **${ontology.name}** ontology has:\n\n• **${entities.length} Entity Types** - ${entities.map(e => e.name).join(', ')}\n• **${relationships.length} Relationships** - Connecting entities together\n\nThe ontology acts as a semantic layer that binds to your data platform sources, enabling natural language queries that understand your business concepts.`,
