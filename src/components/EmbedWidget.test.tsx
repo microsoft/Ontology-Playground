@@ -16,6 +16,16 @@ import type { Catalogue, CatalogueEntryPayload } from '../types/catalogue';
 import { createGraphView } from '../lib/graphView';
 
 // Minimal ontology for testing (ASCII-only icons to avoid btoa encoding issues in jsdom)
+// The widget formats the limit with toLocaleString(), so build the expected
+// text the same way instead of assuming en-US digit grouping.
+const EMBED_SIZE_LIMIT_MESSAGE = new RegExp(
+  `exceeds the ${escapeRegExp((8 * 1024 * 1024).toLocaleString())} byte limit`,
+);
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 const testOntology: Ontology = {
   name: 'Test Ontology',
   description: 'A test ontology',
@@ -362,7 +372,7 @@ describe('EmbedWidget', () => {
       height: '400px',
     }} />);
 
-    await screen.findByText(/exceeds the 8,388,608 byte limit/);
+    await screen.findByText(EMBED_SIZE_LIMIT_MESSAGE);
     expect(arrayBuffer).not.toHaveBeenCalled();
   });
 
@@ -396,7 +406,7 @@ describe('EmbedWidget', () => {
       height: '400px',
     }} />);
 
-    await screen.findByText(/exceeds the 8,388,608 byte limit/);
+    await screen.findByText(EMBED_SIZE_LIMIT_MESSAGE);
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(releaseLock).toHaveBeenCalledTimes(1);
   });

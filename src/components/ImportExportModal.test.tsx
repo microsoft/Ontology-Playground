@@ -13,6 +13,7 @@ import { serializeToRDF } from '../lib/rdf/serializer';
 import {
   createCatalogueRdfDocumentReference,
   createImportedRdfDocument,
+  MAX_RDF_SOURCE_BYTES,
 } from '../lib/rdf/document';
 import * as rdfDocumentModule from '../lib/rdf/document';
 import type { Ontology } from '../data/ontology';
@@ -33,6 +34,16 @@ vi.mock('framer-motion', () => ({
   },
   AnimatePresence: ({ children }: React.PropsWithChildren) => <>{children}</>,
 }));
+
+// The modal formats the limit with toLocaleString(), so build the expected
+// text the same way instead of assuming en-US digit grouping.
+const RDF_SIZE_LIMIT_MESSAGE = new RegExp(
+  `between 1 byte and ${escapeRegExp(MAX_RDF_SOURCE_BYTES.toLocaleString())} bytes`,
+);
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 const testOntology: Ontology = {
   name: 'Test Widgets',
@@ -490,7 +501,7 @@ describe('ImportExportModal integration', () => {
     ) as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [file] } });
 
-    expect(screen.getByText(/between 1 byte and 8,388,608 bytes/))
+    expect(screen.getByText(RDF_SIZE_LIMIT_MESSAGE))
       .toBeTruthy();
     expect(read).not.toHaveBeenCalled();
   });
