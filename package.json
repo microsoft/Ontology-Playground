@@ -28,7 +28,7 @@
   "dependencies": {
     "@rubensworks/saxes": "^6.0.1",
     "@types/cytoscape": "^3.21.9",
-    "@types/sanitize-html": "^2.16.0",
+    "@types/sanitize-html": "^2.16.2",
     "cytoscape": "^3.33.1",
     "cytoscape-fcose": "^2.2.0",
     "framer-motion": "^12.29.2",
